@@ -2,49 +2,64 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../src/repositorios/RepositorioProductos.php';
+require_once __DIR__ . '/../src/datos/conectar.php';
+require_once __DIR__ . '/../src/datos/ProductoDAO.php';
 require_once __DIR__ . '/../src/utilidades/vistas.php';
 
-$repositorio = new RepositorioProductos(__DIR__ . '/../datos.json/datos.json');
-$destacados = array_slice($repositorio->obtenerTodos(), 0, 3);
+$productos = [];
+$errorInicio = null;
+
+try {
+    $dao = new ProductoDAO(conectar());
+    $productos = $dao->obtenerTodos();
+} catch (AccesoDatosExcepcion | RuntimeException) {
+    $errorInicio = 'El catálogo no está disponible en este momento.';
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GameZone — Inicio</title>
+    <title>GameZone</title>
     <link rel="stylesheet" href="assets/css/estilos.css">
 </head>
 <body>
-    <header>
+    <header class="encabezado">
         <h1>GameZone</h1>
-        <nav aria-label="Navegación principal">
+        <nav>
             <a href="index.php">Inicio</a>
             <a href="productos.php">Catálogo</a>
-            <a href="contacto.php">Contacto</a>
         </nav>
     </header>
 
-    <main>
-        <section class="hero">
-            <h2>Bienvenido a GameZone</h2>
-            <p>Explora el catálogo de videojuegos, consulta plataformas, precios y disponibilidad.</p>
-            <a href="productos.php">Ver catálogo</a>
-        </section>
-
+    <main class="contenedor">
         <section class="destacados">
-            <h2>Videojuegos destacados</h2>
-            <section class="tarjetas-productos">
-                <?php foreach ($destacados as $producto): ?>
-                    <?php mostrarTarjetaProducto($producto, 3); ?>
-                <?php endforeach; ?>
-            </section>
+            <h2>Productos disponibles</h2>
+
+            <?php if ($errorInicio !== null): ?>
+                <?= renderizarAviso('Servicio no disponible', $errorInicio, 'error') ?>
+            <?php elseif (empty($productos)): ?>
+                <?= renderizarAviso('Sin productos', 'No hay productos disponibles por el momento.', 'aviso') ?>
+            <?php else: ?>
+                <div class="grid-productos">
+                    <?php foreach ($productos as $producto): ?>
+                        <?php
+                        $id = (int) ($producto['id'] ?? 0);
+                        $nombre = (string) ($producto['nombre'] ?? 'Sin nombre');
+                        $precio = (float) ($producto['precio'] ?? 0);
+                        $stock = (int) ($producto['stock'] ?? 0);
+                        ?>
+                        <article class="tarjeta-producto">
+                            <h3><?= htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') ?></h3>
+                            <p class="precio">$<?= number_format($precio, 2) ?></p>
+                            <p class="stock"><?= $stock > 0 ? "Disponible ({$stock} pzas)" : 'Agotado' ?></p>
+                            <a href="producto-detalle.php?id=<?= $id ?>">Ver detalle</a>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </section>
     </main>
-
-    <footer>
-        <p>GameZone — Inicio</p>
-    </footer>
 </body>
 </html>
